@@ -1,0 +1,118 @@
+name: End-to-end
+
+# Starts one platform and three clients with flnet on the runner and runs the Playwright scenarios against them:
+# site-a on docker, site-b in a DinD container, site-c in a DinD pod of a kind cluster. A CLI without runtimes
+# (before 1.2) runs every site on docker and says so in a warning.
+# target dev:  flnet of develop (rolling 'staging' release) with the staging images
+# target main: flnet of main (rolling 'latest' release) with the latest images
+# Pulls about 25 GB of images (DinD and kind pull the client images again) and builds the tools of the app
+# scenarios from GitHub, so it runs nightly and on demand instead of on every push.
+on:
+  schedule:
+    - cron: "0 2 * * *" # dev
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Branch under test"
+        type: choice
+        options: [dev, main]
+        default: dev
+  # other repositories can run it after their builds, e.g. with target: dev after a develop build
+  workflow_call:
+    inputs:
+      target:
+        description: "Branch under test: dev or main"
+        type: string
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.target || 'dev' }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Platform and three sites (${{ inputs.target || 'dev' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TARGET: ${{ inputs.target || 'dev' }}
+      E2E_WAIT_TIMEOUT: "1200"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select CLI and images
+        run: |
+          case "$TARGET" in
+            dev) channel=staging ;;
+            main) channel=latest ;;
+            *) echo "::error::target must be dev or main, not '$TARGET'"; exit 1 ;;
+          esac
+          echo "FLNET_VERSION=$channel" >> "$GITHUB_ENV"
+          echo "E2E_IMAGE_TAG=$channel" >> "$GITHUB_ENV"
+
+      # the images of one platform and three clients do not fit next to the preinstalled toolchains
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - name: Install flnet
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/FedLearnNet/FL-Net-CLI/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # the kubernetes site runs in a kind cluster, created by stack:up
+      - name: Install kind
+        run: |
+          if ! command -v kind >/dev/null; then
+            curl -fsSLo "$RUNNER_TEMP/kind" https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+            sudo install "$RUNNER_TEMP/kind" /usr/local/bin/kind
+          fi
+          kind version
+          kubectl version --client
+
+      - name: Check prerequisites
+        run: flnet --version && flnet doctor
+
+      # keytool builds the JVM truststore of the clients
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install Playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Start platform and three clients
+        run: npm run stack:up
+
+      - name: Run scenarios
+        run: npm test
+
+      - name: Collect logs
+        if: ${{ failure() }}
+        run: npm run stack:logs
+
+      - name: Upload report and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ env.TARGET }}
+          # .stack/logs only, never .stack/secrets
+          include-hidden-files: true
+          path: |
+            playwright-report/
+            test-results/
+            .stack/logs/
+          if-no-files-found: ignore
+          retention-days: 7

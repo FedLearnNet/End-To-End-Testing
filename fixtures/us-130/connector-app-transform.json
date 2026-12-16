@@ -1,0 +1,499 @@
+{
+  "name": "US-130 app transforms",
+  "description": "US-130 clinic export through a round trip of app-based transformers: transformer-combine-rows combines diag_1 and diag_2 into diag_combined, Remove Columns drops both, transformer-split-rows splits diag_combined back into them. The imported patients equal a plain file import.",
+  "inputConfig": {
+    "mode": "FILE",
+    "fileType": "CSV",
+    "delimiter": ",",
+    "mergeType": null,
+    "extractSheets": null,
+    "fileId": null,
+    "hasSupportFile": false,
+    "customDelimiter": null,
+    "hasHeader": true,
+    "specificSheets": null,
+    "firstSheetOnly": true,
+    "fileExists": false,
+    "filePath": ""
+  },
+  "transformer": [
+    {
+      "moduleName": "app",
+      "methodName": "Transformer Combine Rows",
+      "appSlug": "transformer-combine-rows",
+      "column": null,
+      "onRow": true,
+      "position": 0,
+      "inputMapping": {
+        "a": "diag_1",
+        "b": "diag_2"
+      },
+      "returnMapping": {
+        "value": "diag_combined"
+      },
+      "hyperparams": {
+        "delimiter": "|"
+      },
+      "returnKeys": [],
+      "parameters": [],
+      "description": ""
+    },
+    {
+      "moduleName": "builtin",
+      "methodName": "Remove Columns",
+      "parameters": [],
+      "returnKeys": [],
+      "column": "diag_1,diag_2",
+      "onRow": false,
+      "position": 1,
+      "inputMapping": {},
+      "returnMapping": {},
+      "description": "Drops the two columns the combine step has already folded into diag_combined; the split step after it puts them back from that one value.",
+      "appVersionId": null,
+      "appImage": null,
+      "hyperparams": {}
+    },
+    {
+      "moduleName": "app",
+      "methodName": "Transformer Split Rows",
+      "appSlug": "transformer-split-rows",
+      "column": null,
+      "onRow": true,
+      "position": 2,
+      "inputMapping": {
+        "value": "diag_combined"
+      },
+      "returnMapping": {
+        "a": "diag_1",
+        "b": "diag_2"
+      },
+      "hyperparams": {
+        "delimiter": "|"
+      },
+      "returnKeys": [],
+      "parameters": [],
+      "description": ""
+    },
+    {
+      "moduleName": "builtin",
+      "methodName": "Replace Value",
+      "parameters": [],
+      "returnKeys": [],
+      "column": "race,weight,payer_code,medical_specialty",
+      "onRow": false,
+      "position": 3,
+      "inputMapping": {
+        "search": "[VALUE]?",
+        "replace": "[VALUE]null"
+      },
+      "returnMapping": {},
+      "description": "",
+      "appVersionId": null,
+      "appImage": null,
+      "hyperparams": {}
+    }
+  ],
+  "schemaMapping": [
+    {
+      "column": "encounter_id",
+      "mapping": "Encounter.Encounter ID",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "patient_nbr",
+      "mapping": "Unique Patient ID",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "race",
+      "mapping": "Demographics.Race",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "gender",
+      "mapping": "Demographics.Gender",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "age",
+      "mapping": "Demographics.Age",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "weight",
+      "mapping": "Demographics.Weight",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "admission_type_id",
+      "mapping": "Encounter.Admission Type",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "discharge_disposition_id",
+      "mapping": "Encounter.Discharge Disposition",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "admission_source_id",
+      "mapping": "Encounter.Admission Source",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "time_in_hospital",
+      "mapping": "Encounter.Time in Hospital",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "payer_code",
+      "mapping": "Encounter.Payer Code",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "medical_specialty",
+      "mapping": "Encounter.Medical Specialty",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "num_lab_procedures",
+      "mapping": "Clinical Counts.Num Lab Procedures",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "num_procedures",
+      "mapping": "Clinical Counts.Num Procedures",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "num_medications",
+      "mapping": "Clinical Counts.Num Medications",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "number_outpatient",
+      "mapping": "Clinical Counts.Number Outpatient",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "number_emergency",
+      "mapping": "Clinical Counts.Number Emergency",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "number_inpatient",
+      "mapping": "Clinical Counts.Number Inpatient",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "diag_1",
+      "mapping": "Diagnoses.Diag 1",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "diag_2",
+      "mapping": "Diagnoses.Diag 2",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "diag_3",
+      "mapping": "Diagnoses.Diag 3",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "number_diagnoses",
+      "mapping": "Clinical Counts.Number Diagnoses",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "max_glu_serum",
+      "mapping": "Lab Results.Max Glu Serum",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "A1Cresult",
+      "mapping": "Lab Results.A1C Result",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "metformin",
+      "mapping": "Medication.Metformin",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "repaglinide",
+      "mapping": "Medication.Repaglinide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "nateglinide",
+      "mapping": "Medication.Nateglinide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "chlorpropamide",
+      "mapping": "Medication.Chlorpropamide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glimepiride",
+      "mapping": "Medication.Glimepiride",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "acetohexamide",
+      "mapping": "Medication.Acetohexamide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glipizide",
+      "mapping": "Medication.Glipizide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glyburide",
+      "mapping": "Medication.Glyburide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "tolbutamide",
+      "mapping": "Medication.Tolbutamide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "pioglitazone",
+      "mapping": "Medication.Pioglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "rosiglitazone",
+      "mapping": "Medication.Rosiglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "acarbose",
+      "mapping": "Medication.Acarbose",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "miglitol",
+      "mapping": "Medication.Miglitol",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "troglitazone",
+      "mapping": "Medication.Troglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "tolazamide",
+      "mapping": "Medication.Tolazamide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "examide",
+      "mapping": "Medication.Examide",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "citoglipton",
+      "mapping": "Medication.Citoglipton",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "insulin",
+      "mapping": "Medication.Insulin",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glyburide-metformin",
+      "mapping": "Medication.Glyburide-Metformin",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glipizide-metformin",
+      "mapping": "Medication.Glipizide-Metformin",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "glimepiride-pioglitazone",
+      "mapping": "Medication.Glimepiride-Pioglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "metformin-rosiglitazone",
+      "mapping": "Medication.Metformin-Rosiglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "metformin-pioglitazone",
+      "mapping": "Medication.Metformin-Pioglitazone",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "change",
+      "mapping": "Outcome.Change",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "diabetesMed",
+      "mapping": "Outcome.Diabetes Med",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    },
+    {
+      "column": "readmitted",
+      "mapping": "Outcome.Readmitted",
+      "schemaId": null,
+      "visitTimestampMapping": null,
+      "visitIdMapping": null,
+      "timestampFormat": null
+    }
+  ],
+  "mergeConfig": null
+}
