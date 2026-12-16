@@ -24,7 +24,7 @@ test.describe('connector upload: US-130, one clinic per site', () => {
       const connectorName = `${clinic.file} import ${Date.now()}`;
       await createFileConnector(page, clinicFile(clinic), connectorName);
       await runConnector(page, connectorName);
-      await expectLastRun(page, {newPatients: clinic.patients});
+      await expectLastRun(page, api, {newPatients: clinic.patients});
 
       expect((await api.cohort(cohort.id)).amountOfPatients).toBe(clinic.patients);
     });

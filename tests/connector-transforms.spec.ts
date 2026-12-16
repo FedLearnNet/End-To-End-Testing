@@ -1,6 +1,5 @@
-import {expect, Page, test} from '@playwright/test';
-import {readFileSync} from 'node:fs';
-import {expectLastRun, runConnector} from './support/connector-ui';
+import {expect, test} from '@playwright/test';
+import {expectLastRun, importConnector, runConnector} from './support/connector-ui';
 import {signIn} from './support/keycloak';
 import {LocalApi} from './support/local-api';
 import {stack} from './support/stack';
@@ -19,8 +18,6 @@ test.describe('connector transforms: combine and split with apps', () => {
     const clinic = CLINICS[index % CLINICS.length];
 
     test(`${site.name} (${site.runtime}): combines and splits diagnoses of ${clinic.file}`, async ({page}) => {
-      // the platform builds the tools at startup, the first test waits for it
-      test.setTimeout(30 * 60_000);
       await page.goto(`${site.url}/cohort`);
       await signIn(page, site.admin);
 
@@ -32,10 +29,9 @@ test.describe('connector transforms: combine and split with apps', () => {
 
       await page.goto(`${site.url}/cohort/${cohort.id}/connector`);
       const connectorName = `US-130 app transforms ${Date.now()}`;
-      await importConnector(page, connectorName);
-      await page.getByRole('link', {name: connectorName}).click();
+      await importConnector(page, CONNECTOR, connectorName);
       await runConnector(page, connectorName, clinicFile(clinic));
-      await expectLastRun(page, {newPatients: clinic.patients}, 15 * 60_000);
+      await expectLastRun(page, api, {newPatients: clinic.patients});
 
       expect((await api.cohort(cohort.id)).amountOfPatients).toBe(clinic.patients);
       // the split restored the combined diagnoses: a lost or swapped value would be missing here
@@ -45,20 +41,3 @@ test.describe('connector transforms: combine and split with apps', () => {
     });
   });
 });
-
-// "Import connector" with the connector JSON, renamed, since names are unique per site
-async function importConnector(page: Page, name: string): Promise<void> {
-  const connector = {...JSON.parse(readFileSync(CONNECTOR, 'utf8')), name};
-  await page.getByRole('button', {name: 'Add Connector'}).click();
-  await page.getByRole('dialog').getByRole('button', {name: /Import connector/}).click();
-
-  const dialog = page.getByRole('dialog').filter({hasText: 'Connector JSON'});
-  await dialog.locator('input.json-file-input').setInputFiles({
-    name: 'connector-app-transform.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(connector)),
-  });
-  await expect(dialog.getByText('connector-app-transform.json')).toBeVisible();
-  await dialog.getByRole('button', {name: 'Create'}).click();
-  await expect(dialog).toBeHidden();
-}

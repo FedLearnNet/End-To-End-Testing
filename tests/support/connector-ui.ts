@@ -1,4 +1,8 @@
 import {expect, Page} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {basename} from 'node:path';
+import {setTimeout} from 'node:timers/promises';
+import {LocalApi} from './local-api';
 
 // steps of the connector pages of the local app that more than one scenario takes
 
@@ -64,14 +68,47 @@ export interface RunCounts {
   failed?: number;
 }
 
-// last run in the Activity Log of the connector page:
-// ID, Status, Run Date, Duration, New, Deleted, Updated, Failed, Unchanged Patients
-export async function expectLastRun(page: Page, counts: RunCounts, timeout = 5 * 60_000): Promise<void> {
+// last run of the connector page: its state from the API, which also has the error, then the Activity Log, which
+// can miss an update: ID, Status, Run Date, Duration, New, Deleted, Updated, Failed, Unchanged Patients.
+// A run takes about a minute on a CI runner, apps started; the wait ends within the test timeout, so a stuck run is
+// reported with its progress.
+export async function expectLastRun(page: Page, api: LocalApi, counts: RunCounts, timeout = 100_000): Promise<void> {
+  const connectorId = Number(/\/connector\/view\/(\d+)/.exec(page.url())?.[1]);
+  expect(connectorId, `connector id in ${page.url()}`).toBeGreaterThan(0);
+  const deadline = Date.now() + timeout;
+  let run = await api.lastRun(connectorId);
+  while (!run || run.status === 'INIT' || run.status === 'RUNNING') {
+    if (Date.now() > deadline) {
+      throw new Error(`run not done after ${timeout / 1000} s: ${run?.status ?? 'not started'}, `
+        + `patient ${run?.currentElementNr ?? 0} of ${run?.expectedElements ?? '?'}`);
+    }
+    await setTimeout(2_000);
+    run = await api.lastRun(connectorId);
+  }
+  expect(run.status, `run ${run.id}: ${run.errorMessage}`).toBe('FINISHED');
+
   const lastRun = page.getByRole('table').filter({has: page.getByRole('columnheader', {name: 'New Patients'})})
     .getByRole('row').nth(1).getByRole('cell');
   // cells start with the text of their icon, e.g. "check_circleFinished"
-  await expect(lastRun.nth(1)).toHaveText(/(Finished|Error|Failed)$/i, {timeout});
   await expect(lastRun.nth(1)).toHaveText(/Finished$/);
   await expect(lastRun.nth(4)).toHaveText(new RegExp(`^\\D*${counts.newPatients}$`));
   await expect(lastRun.nth(7)).toHaveText(new RegExp(`^\\D*${counts.failed ?? 0}$`));
+}
+
+// "Import connector" with a connector JSON, renamed, since names are unique per site
+export async function importConnector(page: Page, file: string, name: string): Promise<void> {
+  const connector = {...JSON.parse(readFileSync(file, 'utf8')), name};
+  await page.getByRole('button', {name: 'Add Connector'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: /Import connector/}).click();
+
+  const dialog = page.getByRole('dialog').filter({hasText: 'Connector JSON'});
+  await dialog.locator('input.json-file-input').setInputFiles({
+    name: basename(file),
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(connector)),
+  });
+  await expect(dialog.getByText(basename(file))).toBeVisible();
+  await dialog.getByRole('button', {name: 'Create'}).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('link', {name}).click();
 }

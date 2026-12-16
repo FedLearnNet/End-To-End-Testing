@@ -194,6 +194,21 @@ $(tool_images)"
     done
 }
 
+# a docker site pulls tools with the daemon of this machine: Docker Desktop skips verification for the loopback
+# registry, a Linux daemon with the containerd image store does not, so it gets the test CA in certs.d (with sudo)
+trust_host_registry() {
+    local dir="/etc/docker/certs.d/$PLATFORM_HOST"
+    [ "$(uname -s)" = Linux ] || return 0
+    cmp -s "$CERT_DIR/ca.pem" "$dir/ca.crt" && return
+    if ! sudo -n true 2>/dev/null; then
+        warn "no sudo: copy $CERT_DIR/ca.pem to $dir/ca.crt, else docker sites cannot pull tools"
+        return
+    fi
+    log "Docker daemon trusts the test CA for $PLATFORM_HOST"
+    sudo mkdir -p "$dir"
+    sudo cp "$CERT_DIR/ca.pem" "$dir/ca.crt"
+}
+
 # a DinD box pulls tools with its own daemon, which resolves the platform to itself and does not know the test CA;
 # both are lost when the box is recreated, so they are set after every up
 configure_box_registry() {
@@ -283,6 +298,7 @@ write_stack_file() {
 }
 
 create_certificates
+trust_host_registry
 start_platform
 for site in $SITES; do
     start_client "$site"

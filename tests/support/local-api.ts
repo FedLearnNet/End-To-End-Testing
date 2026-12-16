@@ -21,6 +21,14 @@ interface StoreApp {
   versions?: StoreAppVersion[];
 }
 
+export interface ConnectorRun {
+  id: number;
+  status: 'INIT' | 'RUNNING' | 'FINISHED' | 'ERROR';
+  errorMessage?: string;
+  expectedElements?: number;
+  currentElementNr?: number;
+}
+
 interface LocalSchema {
   globalId: string;
   name: string;
@@ -50,14 +58,20 @@ export class LocalApi {
     return this.post<Cohort>('/cohort', {name, description: 'Created by the end-to-end tests', globalSchemaID: globalSchemaId}, 2 * 60_000);
   }
 
-  // the platform builds its imported tools after start; a tool runs once a version has an image
+  // stack:up pushes the tool images before the tests; the store of a site shows them once it synced with the platform
   async waitForRunnableApp(slug: string): Promise<void> {
     await expect(async () => {
       const response = await this.request.get(`${this.base}/store/app/${slug}`);
       expect(response.status(), `GET /store/app/${slug}`).toBe(200);
       const app = await response.json() as StoreApp;
       expect(app.versions?.some(version => !!version.imageName), `image of ${slug}`).toBeTruthy();
-    }).toPass({timeout: 20 * 60_000, intervals: [15_000]});
+    }).toPass({timeout: 60_000, intervals: [5_000]});
+  }
+
+  // newest run of a connector, with the error the Activity Log only shows as icon
+  async lastRun(connectorId: number): Promise<ConnectorRun | undefined> {
+    const runs = await this.get<ConnectorRun[]>(`/connectors/runs/connectors/${connectorId}`);
+    return runs.sort((a, b) => b.id - a.id)[0];
   }
 
   async cohort(id: number): Promise<Cohort> {

@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: 0,
-  timeout: 5 * 60_000,
+  // a scenario is a few clicks and one small import: a slow one is a failure, not a reason to wait
+  timeout: 3 * 60_000,
   expect: {timeout: 30_000},
   // in GitHub Actions failures also become annotations of the run
   reporter: process.env.CI
